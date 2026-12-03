@@ -754,7 +754,7 @@ export const AntigravityDriver: ProviderDriver<
       profileDirectory,
       authMethod: auth.authMethod,
       environment: processEnvironment,
-      executable: installation.acquire(settings.binaryPath, processEnvironment),
+      executable: installation.resolve(settings.binaryPath, processEnvironment),
     }).pipe(
       Effect.provideService(FileSystem.FileSystem, fileSystem),
       Effect.provideService(Path.Path, path),

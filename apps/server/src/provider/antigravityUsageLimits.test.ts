@@ -164,14 +164,20 @@ describe("Antigravity usage limits", () => {
       }).pipe(Effect.scoped),
     );
 
-    it.effect("asks for sign-in without running agy when the instance has no token", () =>
+    it.effect("falls back to OS keyring env when the instance has no token file", () =>
       Effect.gen(function* () {
         if (yield* HostProcess.isWindows) return;
-        const limits = yield* probeWith({ script: "exit 9", signedIn: false });
-        expect(limits.unavailable).toEqual({
-          reason: "unsupported",
-          message: "Sign in with Google to see Antigravity limits.",
+        const limits = yield* probeWith({
+          signedIn: false,
+          script: [
+            `[ -z "$SSH_CONNECTION" ] || exit 7`,
+            `[ -z "$AGY_ACP_FORCE_FILE_STORAGE" ] || exit 6`,
+            `[ -z "$AGY_CLI_FORCE_FILE_TOKEN_STORAGE" ] || exit 5`,
+            `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
+          ].join("\n"),
         });
+        expect(limits.unavailable).toBeUndefined();
+        expect(limits.windows).toHaveLength(3);
       }).pipe(Effect.scoped),
     );
   });

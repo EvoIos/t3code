@@ -144,19 +144,10 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
       return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    // 1.5.x keeps Google sign-ins in the shared OS keyring instead of the per-instance file. When
-    // the keychain fallback is enabled, a missing file is not "signed out": run agy with the user's
-    // real home and let it decide. Off by default so upstream behavior and tests stay unchanged.
+    // 1.5.x keeps Google sign-ins in the shared OS keyring on macOS instead of the per-instance
+    // token file. When the token file is absent, fall back to running `agy usage --json` with the
+    // user's real HOME and without file-storage-forcing env vars so it can read the OS keyring.
     const hasInstanceToken = yield* fs.exists(tokenPath);
-    const keychainFallback = input.environment.T3_ANTIGRAVITY_KEYCHAIN_FALLBACK === "1";
-    if (!hasInstanceToken && !keychainFallback) {
-      yield* fs.remove(usageTokenPath, { force: true });
-      return makeUnavailableUsageLimits({
-        checkedAt,
-        reason: "unsupported",
-        message: SIGN_IN_MESSAGE,
-      });
-    }
     const executable = yield* input.executable;
     if (
       executable.version !== null &&
@@ -178,10 +169,22 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
       yield* fs.remove(usageTokenPath, { force: true });
       spawnHome = input.environment.HOME ?? process.env.HOME ?? usageHome;
     }
+    const baseUsageEnv = antigravityUsageEnvironment(input.environment, spawnHome, caBundlePath);
+    let spawnEnv: NodeJS.ProcessEnv = baseUsageEnv;
+    if (!hasInstanceToken) {
+      const {
+        SSH_CONNECTION: _sshConnection,
+        AGY_ACP_FORCE_FILE_STORAGE: _acpForceFile,
+        AGY_CLI_FORCE_FILE_TOKEN_STORAGE: _cliForceFile,
+        GEMINI_HOME: _geminiHome,
+        ...keyringEnv
+      } = baseUsageEnv;
+      spawnEnv = keyringEnv;
+    }
     const child = yield* spawner.spawn(
       ChildProcess.make(executable.executablePath, ["usage", "--json"], {
         cwd: hasInstanceToken ? usageHome : undefined,
-        env: antigravityUsageEnvironment(input.environment, spawnHome, caBundlePath),
+        env: spawnEnv,
         extendEnv: false,
         shell: false,
         stdin: "ignore",

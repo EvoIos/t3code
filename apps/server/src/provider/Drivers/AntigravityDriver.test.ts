@@ -144,6 +144,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       executablePath,
       [
         "#!/bin/sh",
+        'if [ "$1" = "usage" ]; then echo "Error: Please sign in to view account usage." >&2; exit 1; fi',
         ...(options.loginRequired
           ? [`printf '%s\\n' ${shellQuote(ANTIGRAVITY_AUTH_STDOUT_PREFIX + authorizationUrl)}`]
           : []),
@@ -256,6 +257,7 @@ const makeHarness = Effect.fn("makeAntigravityDriverHarness")(function* (
       if (command._tag !== "StandardCommand")
         return yield* Effect.die("Unexpected process pipeline.");
       const handle = yield* spawner.spawn(command);
+      if (command.args[0] === "usage") return handle;
       const environment = command.options.env ?? {};
       const env = (name: string) => {
         const value = environment[name];
