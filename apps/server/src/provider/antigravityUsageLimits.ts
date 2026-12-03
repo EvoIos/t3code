@@ -144,7 +144,12 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
     if (input.authMethod !== "oauth-personal" && input.authMethod !== "oauth-business") {
       return makeUnavailableUsageLimits({ checkedAt, reason: "unsupported" });
     }
-    if (!(yield* fs.exists(tokenPath))) {
+    // 1.5.x keeps Google sign-ins in the shared OS keyring instead of the per-instance file. When
+    // the keychain fallback is enabled, a missing file is not "signed out": run agy with the user's
+    // real home and let it decide. Off by default so upstream behavior and tests stay unchanged.
+    const hasInstanceToken = yield* fs.exists(tokenPath);
+    const keychainFallback = input.environment.T3_ANTIGRAVITY_KEYCHAIN_FALLBACK === "1";
+    if (!hasInstanceToken && !keychainFallback) {
       yield* fs.remove(usageTokenPath, { force: true });
       return makeUnavailableUsageLimits({
         checkedAt,
@@ -163,14 +168,20 @@ export const makeAntigravityUsageProbe = Effect.fn("makeAntigravityUsageProbe")(
         message: UPDATE_MESSAGE,
       });
     }
-    // Copy each time so the read follows the instance's current sign-in, not an older account.
-    yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
-    yield* fs.copyFile(tokenPath, usageTokenPath);
-    yield* fs.chmod(usageTokenPath, 0o600);
+    let spawnHome = usageHome;
+    if (hasInstanceToken) {
+      // Copy each time so the read follows the instance's current sign-in, not an older account.
+      yield* fs.makeDirectory(path.dirname(usageTokenPath), { recursive: true, mode: 0o700 });
+      yield* fs.copyFile(tokenPath, usageTokenPath);
+      yield* fs.chmod(usageTokenPath, 0o600);
+    } else {
+      yield* fs.remove(usageTokenPath, { force: true });
+      spawnHome = input.environment.HOME ?? process.env.HOME ?? usageHome;
+    }
     const child = yield* spawner.spawn(
       ChildProcess.make(executable.executablePath, ["usage", "--json"], {
-        cwd: usageHome,
-        env: antigravityUsageEnvironment(input.environment, usageHome, caBundlePath),
+        cwd: hasInstanceToken ? usageHome : undefined,
+        env: antigravityUsageEnvironment(input.environment, spawnHome, caBundlePath),
         extendEnv: false,
         shell: false,
         stdin: "ignore",
