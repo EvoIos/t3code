@@ -118,13 +118,6 @@ describe("Antigravity usage limits", () => {
             resetsAt: "2026-12-08T06:54:52.000Z",
             windowDurationMins: 10080,
           },
-          {
-            id: "3p-5h",
-            kind: "session",
-            label: "Claude and GPT models · 5-hour",
-            usedPercent: 0,
-            windowDurationMins: 300,
-          },
         ]);
       }).pipe(Effect.scoped),
     );
@@ -140,7 +133,7 @@ describe("Antigravity usage limits", () => {
           ].join("\n"),
         });
         expect(limits.unavailable).toBeUndefined();
-        expect(limits.windows).toHaveLength(3);
+        expect(limits.windows).toHaveLength(2);
       }).pipe(Effect.scoped),
     );
 
@@ -183,8 +176,6 @@ describe("Antigravity usage limits", () => {
         expect(limits.windows.map((window) => [window.id, window.label])).toEqual([
           ["gemini-5h", "Gemini Models · 5-hour"],
           ["gemini-weekly", "Gemini Models · Weekly"],
-          ["3p-5h", "Claude and GPT models · 5-hour"],
-          ["3p-weekly", "Claude and GPT models · Weekly"],
         ]);
       }).pipe(Effect.scoped),
     );

@@ -87,7 +87,9 @@ function antigravityUsageOutputToLimits(
   }
   const windows: ServerProviderUsageWindow[] = [];
   for (const group of decoded.value.command.data.groups) {
+    if (/\b(?:claude|gpt)\b/i.test(group.name ?? "")) continue;
     for (const bucket of group.buckets ?? []) {
+      if (bucket.id.startsWith("3p-")) continue;
       const fraction = bucket.remaining_fraction;
       if (fraction === undefined || !Number.isFinite(fraction)) continue;
       const window = WINDOWS[bucket.window ?? ""];
