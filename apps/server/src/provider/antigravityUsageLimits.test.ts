@@ -139,13 +139,6 @@ describe("Antigravity usage limits", () => {
             resetsAt: "2026-12-08T06:54:52.000Z",
             windowDurationMins: 10080,
           },
-          {
-            id: "3p-5h",
-            kind: "session",
-            label: "Claude and GPT session",
-            usedPercent: 0,
-            windowDurationMins: 300,
-          },
         ]);
       }).pipe(Effect.scoped),
     );
@@ -183,7 +176,7 @@ describe("Antigravity usage limits", () => {
         });
         const limits = yield* usage.probe;
         expect(limits.unavailable).toBeUndefined();
-        expect(limits.windows).toHaveLength(3);
+        expect(limits.windows).toHaveLength(2);
         expect(yield* usage.accountEmail).toBe("person@x.com");
         yield* usage.clear;
         expect(yield* usage.accountEmail).toBeUndefined();
@@ -204,7 +197,7 @@ describe("Antigravity usage limits", () => {
             `printf '%s' ${shellQuote(JSON.stringify(USAGE_OUTPUT))}`,
           ].join("\n"),
         });
-        expect((yield* usage.probe).windows).toHaveLength(3);
+        expect((yield* usage.probe).windows).toHaveLength(2);
         expect(yield* usage.accountEmail).toBe("active@example.com");
       }).pipe(Effect.scoped),
     );
@@ -249,8 +242,6 @@ describe("Antigravity usage limits", () => {
         expect(limits.windows.map((window) => [window.id, window.label])).toEqual([
           ["gemini-5h", "Session"],
           ["gemini-weekly", "Weekly"],
-          ["3p-5h", "Claude and GPT session"],
-          ["3p-weekly", "Claude and GPT weekly"],
         ]);
       }).pipe(Effect.scoped),
     );
