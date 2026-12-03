@@ -101,13 +101,6 @@ describe("Antigravity usage limits", () => {
         expect(limits.unavailable).toBeUndefined();
         expect(limits.windows).toEqual([
           {
-            id: "3p-5h",
-            kind: "session",
-            label: "Claude and GPT models · 5-hour",
-            usedPercent: 0,
-            windowDurationMins: 300,
-          },
-          {
             id: "gemini-5h",
             kind: "session",
             label: "Gemini Models · 5-hour",
@@ -177,7 +170,7 @@ describe("Antigravity usage limits", () => {
           ].join("\n"),
         });
         expect(limits.unavailable).toBeUndefined();
-        expect(limits.windows).toHaveLength(3);
+        expect(limits.windows).toHaveLength(2);
       }).pipe(Effect.scoped),
     );
   });
