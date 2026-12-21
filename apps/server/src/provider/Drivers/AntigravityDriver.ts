@@ -99,6 +99,7 @@ import {
   makeAntigravityProvider,
 } from "../AntigravityProvider.ts";
 import { makeAntigravityUsageProbe } from "../antigravityUsageLimits.ts";
+import { hideThirdPartyAntigravityWindows } from "../antigravityUsageLimitsFilter.ts";
 import * as ProviderEventLoggers from "@t3tools/provider-core/server/ProviderEventLoggers";
 import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 import {
@@ -1276,7 +1277,7 @@ export const AntigravityDriver: ProviderDriver<
         ),
       ),
       probe,
-      probeUsage: usage.probe,
+      probeUsage: Effect.map(usage.probe, hideThirdPartyAntigravityWindows),
       usageAccess,
       clearUsage: usage.clear,
       readAccountEmail: usage.accountEmail,
