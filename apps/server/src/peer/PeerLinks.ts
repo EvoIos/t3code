@@ -182,10 +182,23 @@ const failStorage = (cause: unknown) =>
     ),
   );
 
+/** Dedicated point-to-point Thunderbolt Bridge subnet (192.168.99.0/24). */
+const isThunderboltBridgeHost = (host: string): boolean => {
+  const match = /^192\.168\.99\.(\d{1,3})$/.exec(host);
+  if (match === null) return false;
+  const lastOctet = Number(match[1]);
+  return lastOctet >= 0 && lastOctet <= 255;
+};
+
 /** Whether credentials sent to `url` cross the network unencrypted. */
 const sendsInClear = (url: string | URL) => {
   const { protocol, hostname } = url instanceof URL ? url : new URL(url);
-  return protocol === "http:" && !isLocalLoopbackHost(hostname) && !isTailnetHost(hostname);
+  return (
+    protocol === "http:" &&
+    !isLocalLoopbackHost(hostname) &&
+    !isTailnetHost(hostname) &&
+    !isThunderboltBridgeHost(hostname)
+  );
 };
 
 /**
@@ -198,9 +211,9 @@ const isLanAddress = (host: string) =>
 
 /**
  * The base URL a peer is reached at, normalised to its origin. The pairing
- * code and then the link's token travel to it, so plain http off this machine
- * and the tailnet is accepted only to a LAN address. A name is refused: DNS
- * could resolve it to a public address.
+ * code and then the link's token travel to it, so plain http off this machine,
+ * the tailnet, and the direct Thunderbolt Bridge subnet is accepted only to a
+ * LAN address. A name is refused: DNS could resolve it to a public address.
  */
 const peerOrigin = (url: string) => {
   const parsed = URL.parse(url);
