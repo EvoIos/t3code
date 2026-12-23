@@ -584,6 +584,16 @@ it.effect(
           })
           .pipe(Effect.flip);
         expect(lanAlternate.message).toContain("plain http");
+        // Plain http on the direct Thunderbolt Bridge subnet (192.168.99.0/24) passes origin checks.
+        const thunderboltAlternate = yield* a.links
+          .link({
+            url: b.url,
+            alternateUrls: ["http://192.168.99.2:3773"],
+            pairingCode: pairing.credential,
+            access: "auto",
+          })
+          .pipe(Effect.flip);
+        expect(thunderboltAlternate.reason).toBe("incompatible");
 
         yield* Ref.set(b.descriptor, laptop);
         const self = yield* a.links

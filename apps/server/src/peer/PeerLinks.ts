@@ -172,10 +172,19 @@ const failStorage = (cause: unknown) =>
     ),
   );
 
+/** Dedicated point-to-point Thunderbolt Bridge subnet (192.168.99.0/24). */
+const isThunderboltBridgeHost = (host: string): boolean => {
+  const match = /^192\.168\.99\.(\d{1,3})$/.exec(host);
+  if (match === null) return false;
+  const lastOctet = Number(match[1]);
+  return lastOctet >= 0 && lastOctet <= 255;
+};
+
 /**
  * The base URL a peer is reached at, normalised to its origin. The pairing
  * code and then the link's token travel to it, so plain http is accepted only
- * where the network already encrypts: this machine, or a Tailscale address.
+ * where the network already encrypts: this machine, a Tailscale address, or
+ * the direct Thunderbolt Bridge subnet.
  */
 const peerOrigin = (url: string) => {
   const parsed = URL.parse(url);
@@ -191,7 +200,8 @@ const peerOrigin = (url: string) => {
   if (
     parsed.protocol === "http:" &&
     !isLocalLoopbackHost(parsed.hostname) &&
-    !isTailnetHost(parsed.hostname)
+    !isTailnetHost(parsed.hostname) &&
+    !isThunderboltBridgeHost(parsed.hostname)
   ) {
     return Effect.fail(
       new PeerLinkError({
